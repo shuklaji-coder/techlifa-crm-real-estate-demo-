@@ -2,11 +2,7 @@
   "name": "real-estate-crm-demo",
   "version": "1.0.0",
   "description": "Real Estate CRM Demo with separate client pipeline sections, employee login/attendance, call tracking, and performance reports.",
-  "main": "lib/crm-server.js",
   "scripts": {
     "start": "node lib/crm-server.js"
-  },
-  "engines": {
-    "node": ">=18.0.0"
   }
 }
