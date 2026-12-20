@@ -37,10 +37,45 @@
     phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
     calendar: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
     edit: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+    whatsapp: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
     arrowRight: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
     cards: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
     table: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`
   };
+
+  function phoneDigits(phone) {
+    return String(phone || '').replace(/[^\d]/g, '');
+  }
+
+  function whatsappUrl(client) {
+    const digits = phoneDigits(client.phone);
+    if (!digits) return '#';
+    const prop = client.visited?.propertyVisited || client.enquiry?.propertyType || 'our property options';
+    const msg = encodeURIComponent(`Hello ${client.name}, following up regarding ${prop} from EstatePulse Real Estate.`);
+    return `https://wa.me/${digits}?text=${msg}`;
+  }
+
+  function followUpUrgency(dateStr, client) {
+    if (client?.visited?.visitOutcome === 'Booked / Closed') return 'closed';
+    if (!dateStr) return 'none';
+    const today = new Date().toISOString().slice(0, 10);
+    const d = dateStr.slice(0, 10);
+    if (d < today) return 'overdue';
+    if (d === today) return 'due';
+    return 'upcoming';
+  }
+
+  function applyTheme(theme) {
+    const next = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('crm_theme', next);
+    const moon = $('themeIconMoon');
+    const sun = $('themeIconSun');
+    if (moon && sun) {
+      moon.classList.toggle('hidden', next === 'dark');
+      sun.classList.toggle('hidden', next !== 'dark');
+    }
+  }
 
   // ---------- Helpers ----------
   function $(id) {
@@ -389,6 +424,53 @@
     if (view === 'performance') return renderPerformanceView();
   }
 
+  function renderPipelineDonut(c) {
+    const visitedActive = Math.max(0, c.visitedCount - c.closedCount);
+    const segments = [
+      { label: 'Enquiry Clients', count: c.enquiryCount, color: '#4f46e5' },
+      { label: 'Details Shared', count: c.detailsSharedCount, color: '#7c3aed' },
+      { label: 'Visited (Active)', count: visitedActive, color: '#059669' },
+      { label: 'Booked / Closed', count: c.closedCount, color: '#d97706' }
+    ];
+    const total = Math.max(1, segments.reduce((s, x) => s + x.count, 0));
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = segments
+      .map(seg => {
+        const len = (seg.count / total) * circ;
+        const arc = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${seg.color}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+        offset += len;
+        return arc;
+      })
+      .join('');
+
+    return `
+      <div class="donut-wrap">
+        <svg width="132" height="132" viewBox="0 0 120 120" style="transform:rotate(-90deg);flex-shrink:0;">
+          <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--track-bg)" stroke-width="14" />
+          ${arcs}
+          <g style="transform:rotate(90deg);transform-origin:60px 60px;">
+            <text x="60" y="57" text-anchor="middle" fill="var(--text)" font-size="18" font-weight="800">${c.totalClients}</text>
+            <text x="60" y="72" text-anchor="middle" fill="var(--text-muted)" font-size="9.5" font-weight="700">CLIENTS</text>
+          </g>
+        </svg>
+        <div class="donut-legend">
+          ${segments
+            .map(
+              seg => `
+            <div class="legend-row">
+              <span class="legend-label"><span class="legend-dot" style="background:${seg.color}"></span>${seg.label}</span>
+              <span><strong>${seg.count}</strong> <span class="muted">(${Math.round((seg.count / total) * 100)}%)</span></span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  }
+
   // ---------- DASHBOARD VIEW ----------
   async function renderDashboardView() {
     const container = $('viewContainer');
@@ -482,7 +564,7 @@
                       <div class="timeline-item">
                         <div class="timeline-meta">
                           <span style="display:inline-flex;align-items:center;gap:8px;">
-                            <strong style="color:var(--text);font-size:13.5px;">${escapeHtml(cli.name)}</strong>
+                            <button type="button" class="client-name-link" data-action="open-drawer" data-id="${cli.id}">${escapeHtml(cli.name)}</button>
                             <span class="badge badge-neutral">${escapeHtml(cli.section.replace('_', ' '))}</span>
                           </span>
                           <span class="badge badge-amber">Due ${formatDateOnly(cli.nextFollowUpDate)}</span>
@@ -491,6 +573,7 @@
                         <div class="row-actions" style="margin-top:9px;">
                           <button class="btn btn-xs btn-outline" data-action="call-client" data-id="${cli.id}">${ICONS.phone} Call</button>
                           <button class="btn btn-xs btn-primary" data-action="followup-client" data-id="${cli.id}">${ICONS.calendar} Log Follow-up</button>
+                          <a class="btn btn-xs btn-wa" href="${whatsappUrl(cli)}" target="_blank" rel="noopener">${ICONS.whatsapp} WhatsApp</a>
                         </div>
                       </div>
                     `).join('')}
@@ -534,6 +617,41 @@
                   `).join('') || '<span class="muted">No active shifts</span>'}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Pipeline Distribution</h3>
+              <span class="muted">Across all client sections</span>
+            </div>
+            <div class="panel-body">
+              ${renderPipelineDonut(c)}
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Recent Team Call Activity</h3>
+              <button class="btn btn-xs btn-outline" data-jump="calls">All Calls →</button>
+            </div>
+            <div class="panel-body">
+              ${dash.recentCalls.length === 0
+                ? `<div class="empty-state">No recent calls logged yet.</div>`
+                : `<div class="timeline">
+                    ${dash.recentCalls.map(call => `
+                      <div class="timeline-item">
+                        <div class="timeline-meta">
+                          <span>${renderEmpBadge(call.employeeId)} → <strong>${escapeHtml(call.clientName)}</strong></span>
+                          <span class="badge ${badgeClassForStatus(call.status)}">${escapeHtml(call.status)} · ${formatDurationShort(call.durationSeconds)}</span>
+                        </div>
+                        <div class="cell-sub">${escapeHtml(call.notes || call.direction)} · ${formatDateTime(call.timestamp)}</div>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
             </div>
           </div>
         </div>
@@ -789,13 +907,18 @@
             `;
           }
 
+          const urgency = followUpUrgency(c.nextFollowUpDate, c);
+          const cardPriorityClass =
+            urgency === 'closed' ? 'priority-closed' : urgency === 'overdue' ? 'priority-overdue' : urgency === 'due' ? 'priority-due' : '';
+          const fuBoxClass = urgency === 'overdue' ? 'overdue' : urgency === 'due' ? 'due' : '';
+
           return `
-            <article class="client-card">
+            <article class="client-card ${cardPriorityClass}">
               <div class="client-card-head">
                 <div class="client-identity">
                   <span class="avatar" style="background:${avatarColorFor(c.name)}">${getInitials(c.name)}</span>
                   <div>
-                    <div class="cell-main" style="font-size:15px;">${escapeHtml(c.name)}</div>
+                    <button type="button" class="client-name-link" style="font-size:15px;" data-action="open-drawer" data-id="${c.id}">${escapeHtml(c.name)}</button>
                     <div class="cell-sub">${escapeHtml(c.phone)}</div>
                     ${c.email ? `<div class="cell-sub">${escapeHtml(c.email)}</div>` : ''}
                   </div>
@@ -805,20 +928,22 @@
 
               ${detailBox}
 
-              <div class="client-card-followup ${isDue ? 'due' : ''}">
+              <div class="client-card-followup ${fuBoxClass}">
                 <div>
                   <strong style="color:var(--text);">Next Follow-up: ${formatDateOnly(c.nextFollowUpDate)}</strong>
                   <div class="cell-sub">${escapeHtml(c.nextFollowUpNote || 'No note set')}</div>
                 </div>
-                <span class="badge ${isDue ? 'badge-amber' : 'badge-neutral'}">${(c.followUps || []).length} logged</span>
+                <span class="badge ${urgency === 'overdue' ? 'badge-rose' : urgency === 'due' ? 'badge-amber' : 'badge-neutral'}">${(c.followUps || []).length} logged</span>
               </div>
 
               <div class="client-card-footer">
                 <div class="cell-sub">${renderEmpBadge(ownerId)}</div>
                 <div class="row-actions">
+                  <button class="btn btn-xs btn-outline" data-action="open-drawer" data-id="${c.id}">360°</button>
+                  <a class="btn btn-xs btn-wa" href="${whatsappUrl(c)}" target="_blank" rel="noopener" title="Message on WhatsApp">${ICONS.whatsapp}</a>
                   <button class="btn btn-xs btn-outline" data-action="call-client" data-id="${c.id}">${ICONS.phone} Call</button>
                   <button class="btn btn-xs btn-primary" data-action="followup-client" data-id="${c.id}">${ICONS.calendar} Follow-up</button>
-                  <button class="btn btn-xs btn-outline" data-action="edit-client" data-id="${c.id}">${ICONS.edit} Edit</button>
+                  <button class="btn btn-xs btn-outline" data-action="edit-client" data-id="${c.id}">${ICONS.edit}</button>
                   ${moveButtons}
                 </div>
               </div>
@@ -851,7 +976,7 @@
             ${list.map(c => `
               <tr>
                 <td>
-                  <div class="cell-main">${escapeHtml(c.name)}</div>
+                  <button type="button" class="client-name-link" data-action="open-drawer" data-id="${c.id}">${escapeHtml(c.name)}</button>
                   <div class="cell-sub">${escapeHtml(c.phone)}</div>
                   <div class="cell-sub">${escapeHtml(c.email || '')}</div>
                 </td>
@@ -903,7 +1028,7 @@
             ${list.map(c => `
               <tr>
                 <td>
-                  <div class="cell-main">${escapeHtml(c.name)}</div>
+                  <button type="button" class="client-name-link" data-action="open-drawer" data-id="${c.id}">${escapeHtml(c.name)}</button>
                   <div class="cell-sub">${escapeHtml(c.phone)}</div>
                   <div class="cell-sub">${escapeHtml(c.enquiry?.propertyType || '')} ${c.enquiry?.budget ? `· ${escapeHtml(c.enquiry.budget)}` : ''}</div>
                 </td>
@@ -956,7 +1081,7 @@
             return `
               <tr>
                 <td>
-                  <div class="cell-main">${escapeHtml(c.name)}</div>
+                  <button type="button" class="client-name-link" data-action="open-drawer" data-id="${c.id}">${escapeHtml(c.name)}</button>
                   <div class="cell-sub">${escapeHtml(c.phone)}</div>
                   <div class="cell-sub">${escapeHtml(c.email || '')}</div>
                 </td>
@@ -992,7 +1117,154 @@
     `;
   }
 
+  function closeDrawer() {
+    $('drawerBackdrop')?.classList.add('hidden');
+    if ($('drawerBody')) $('drawerBody').innerHTML = '';
+  }
+
+  async function openClientDrawer(clientId) {
+    const client = state.clients.find(c => c.id === clientId);
+    if (!client) return;
+    $('drawerTitle').textContent = client.name;
+    $('drawerBody').innerHTML = `<div class="muted">Loading 360° timeline...</div>`;
+    $('drawerBackdrop').classList.remove('hidden');
+
+    let clientCalls = [];
+    try {
+      const res = await api('/api/calls');
+      clientCalls = res.calls.filter(call => call.clientId === client.id);
+    } catch {
+      clientCalls = [];
+    }
+
+    const stageIdx = client.section === 'enquiry' ? 1 : client.section === 'details_shared' ? 2 : 3;
+    const timelineItems = [
+      ...(client.followUps || []).map(f => ({
+        kind: 'follow_up',
+        date: f.date,
+        title: `Follow-up · ${f.outcome}`,
+        by: getEmployeeName(f.doneBy),
+        body: f.note,
+        badgeClass: badgeClassForStatus(f.outcome)
+      })),
+      ...clientCalls.map(call => ({
+        kind: 'call',
+        date: call.timestamp,
+        title: `${call.direction} Call · ${call.status} (${formatDurationShort(call.durationSeconds)})`,
+        by: getEmployeeName(call.employeeId),
+        body: call.notes || 'Call logged',
+        badgeClass: badgeClassForStatus(call.status)
+      }))
+    ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const digits = phoneDigits(client.phone);
+    const stars = '★'.repeat(client.visited?.rating || 4) + '☆'.repeat(5 - (client.visited?.rating || 4));
+
+    $('drawerBody').innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div class="client-identity">
+          <span class="avatar" style="background:${avatarColorFor(client.name)};width:44px;height:44px;font-size:15px;">${getInitials(client.name)}</span>
+          <div>
+            <div class="cell-main" style="font-size:15px;">${escapeHtml(client.phone)}</div>
+            <div class="cell-sub">${escapeHtml(client.email || 'No email')} · Owner: ${escapeHtml(getEmployeeName(client.assignedTo))}</div>
+          </div>
+        </div>
+        <span class="badge badge-blue">${escapeHtml(client.section.replace('_', ' ').toUpperCase())}</span>
+      </div>
+
+      <div class="row-actions">
+        ${digits ? `<a class="btn btn-sm btn-wa" href="${whatsappUrl(client)}" target="_blank" rel="noopener">${ICONS.whatsapp} WhatsApp</a>` : ''}
+        ${digits ? `<a class="btn btn-sm btn-outline" href="tel:${digits}">${ICONS.phone} Direct Dial</a>` : ''}
+        <button id="drCallBtn" class="btn btn-sm btn-emerald">${ICONS.phone} Live Call Timer</button>
+        <button id="drFollowBtn" class="btn btn-sm btn-primary">${ICONS.calendar} Follow-up</button>
+        <button id="drEditBtn" class="btn btn-sm btn-outline">${ICONS.edit} Edit</button>
+      </div>
+
+      <div>
+        <div class="kpi-label" style="margin-bottom:7px;">Client Pipeline Journey</div>
+        <div class="journey-stepper">
+          <div class="journey-step ${stageIdx === 1 ? 'current' : 'done'}">1. Enquiry</div>
+          <div class="journey-step ${stageIdx === 2 ? 'current' : stageIdx > 2 ? 'done' : ''}">2. Details Shared</div>
+          <div class="journey-step ${stageIdx === 3 ? 'current' : ''}">3. Visited</div>
+        </div>
+      </div>
+
+      <div class="client-card-box">
+        <div class="client-card-box-title">Enquiry &amp; Requirements (${escapeHtml(client.enquiry?.source || 'Direct')})</div>
+        <div class="cell-main">${escapeHtml(client.enquiry?.propertyType || '—')} ${client.enquiry?.budget ? `· ${escapeHtml(client.enquiry.budget)}` : ''}</div>
+        <div class="cell-sub">Status: <strong>${escapeHtml(client.enquiry?.status || 'New')}</strong> · Location: ${escapeHtml(client.enquiry?.preferredLocation || 'Flexible')}</div>
+        ${client.enquiry?.requirements ? `<div class="cell-sub">${escapeHtml(client.enquiry.requirements)}</div>` : ''}
+      </div>
+
+      ${client.detailsShared ? `
+        <div class="client-card-box">
+          <div class="client-card-box-title">Details Shared (${escapeHtml(client.detailsShared.sharedChannel || '—')} · ${formatDateTime(client.detailsShared.sharedDate)})</div>
+          <div class="cell-main">${escapeHtml(client.detailsShared.sharedItems || '—')}</div>
+          <div class="cell-sub">Response: <strong>${escapeHtml(client.detailsShared.clientResponse || 'Reviewing')}</strong> ${client.detailsShared.responseNotes ? `— ${escapeHtml(client.detailsShared.responseNotes)}` : ''}</div>
+        </div>
+      ` : ''}
+
+      ${client.visited ? `
+        <div class="client-card-box">
+          <div class="client-card-box-title">Personal Site Visit (${formatDateTime(client.visited.visitDate)})</div>
+          <div class="cell-main">${escapeHtml(client.visited.propertyVisited || '—')}</div>
+          <div class="cell-sub">${escapeHtml(client.visited.visitLocation || '')} · Outcome: <strong>${escapeHtml(client.visited.visitOutcome || '')}</strong> · <span style="color:#d97706;">${stars}</span></div>
+          ${client.visited.visitNotes ? `<div class="cell-sub">${escapeHtml(client.visited.visitNotes)}</div>` : ''}
+        </div>
+      ` : ''}
+
+      <div class="client-card-followup ${isFollowUpDueOrOverdue(client.nextFollowUpDate) ? 'due' : ''}">
+        <div>
+          <strong style="color:var(--text);">Next Follow-up: ${formatDateOnly(client.nextFollowUpDate)}</strong>
+          <div class="cell-sub">${escapeHtml(client.nextFollowUpNote || 'No note set')}</div>
+        </div>
+        ${client.section !== 'visited' ? `
+          <button id="drMoveBtn" class="btn btn-xs btn-emerald">${client.section === 'enquiry' ? '→ Details Shared' : '→ Mark Visited'}</button>
+        ` : ''}
+      </div>
+
+      <div>
+        <div class="kpi-label" style="margin-bottom:8px;">Unified Activity Timeline (${timelineItems.length})</div>
+        ${timelineItems.length === 0
+          ? `<div class="muted">No calls or follow-ups logged yet.</div>`
+          : `<div class="timeline">
+              ${timelineItems.map(item => `
+                <div class="timeline-item">
+                  <div class="timeline-meta">
+                    <span><strong style="color:var(--text);">${escapeHtml(item.by)}</strong> · <span class="badge ${item.badgeClass}">${escapeHtml(item.title)}</span></span>
+                    <span>${formatDateTime(item.date)}</span>
+                  </div>
+                  <div class="cell-sub" style="color:var(--text-secondary);">${escapeHtml(item.body)}</div>
+                </div>
+              `).join('')}
+            </div>`
+        }
+      </div>
+    `;
+
+    $('drCallBtn').addEventListener('click', () => {
+      closeDrawer();
+      openCallChoiceModal(client);
+    });
+    $('drFollowBtn').addEventListener('click', () => {
+      closeDrawer();
+      openFollowUpModal(client);
+    });
+    $('drEditBtn').addEventListener('click', () => {
+      closeDrawer();
+      openClientModal({ section: client.section, client });
+    });
+    $('drMoveBtn')?.addEventListener('click', () => {
+      closeDrawer();
+      openMoveClientModal(client, client.section === 'enquiry' ? 'details_shared' : 'visited');
+    });
+  }
+
   function bindClientRowActions(container) {
+    container.querySelectorAll('[data-action="open-drawer"]').forEach(btn => {
+      btn.addEventListener('click', () => openClientDrawer(btn.dataset.id));
+    });
+
     container.querySelectorAll('[data-action="call-client"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const client = state.clients.find(c => c.id === btn.dataset.id);
@@ -2382,9 +2654,89 @@
     $('modalBackdrop').addEventListener('click', ev => {
       if (ev.target === $('modalBackdrop')) closeModal();
     });
+
+    $('drawerCloseBtn')?.addEventListener('click', closeDrawer);
+    $('drawerBackdrop')?.addEventListener('click', ev => {
+      if (ev.target === $('drawerBackdrop')) closeDrawer();
+    });
+
+    $('btnThemeToggle')?.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // Global Quick Search
+    const globalSearchInput = $('globalSearchInput');
+    const globalSearchResults = $('globalSearchResults');
+    if (globalSearchInput && globalSearchResults) {
+      const renderResults = q => {
+        const query = q.trim().toLowerCase();
+        if (!query) {
+          globalSearchResults.classList.add('hidden');
+          return;
+        }
+        const matches = state.clients
+          .filter(c =>
+            c.name.toLowerCase().includes(query) ||
+            c.phone.toLowerCase().includes(query) ||
+            (c.enquiry?.propertyType || '').toLowerCase().includes(query) ||
+            (c.enquiry?.preferredLocation || '').toLowerCase().includes(query) ||
+            (c.visited?.propertyVisited || '').toLowerCase().includes(query)
+          )
+          .slice(0, 8);
+
+        if (matches.length === 0) {
+          globalSearchResults.innerHTML = `<div class="muted" style="padding:10px;font-size:12.5px;">No matching clients found.</div>`;
+        } else {
+          globalSearchResults.innerHTML = matches
+            .map(
+              m => `
+              <button type="button" class="global-search-item" data-gs-id="${m.id}">
+                <div>
+                  <div class="cell-main">${escapeHtml(m.name)}</div>
+                  <div class="cell-sub">${escapeHtml(m.phone)} · ${escapeHtml(getEmployeeName(m.assignedTo))}</div>
+                </div>
+                <span class="badge badge-neutral">${escapeHtml(m.section.replace('_', ' '))}</span>
+              </button>
+            `
+            )
+            .join('');
+          globalSearchResults.querySelectorAll('[data-gs-id]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              globalSearchResults.classList.add('hidden');
+              globalSearchInput.value = '';
+              openClientDrawer(btn.dataset.gsId);
+            });
+          });
+        }
+        globalSearchResults.classList.remove('hidden');
+      };
+
+      globalSearchInput.addEventListener('input', ev => renderResults(ev.target.value));
+      globalSearchInput.addEventListener('focus', ev => {
+        if (ev.target.value.trim()) renderResults(ev.target.value);
+      });
+      document.addEventListener('click', ev => {
+        if (!ev.target.closest('.global-search-wrap')) {
+          globalSearchResults.classList.add('hidden');
+        }
+      });
+      document.addEventListener('keydown', ev => {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+          ev.preventDefault();
+          globalSearchInput.focus();
+        }
+        if (ev.key === 'Escape') {
+          closeDrawer();
+          closeModal();
+          globalSearchResults.classList.add('hidden');
+        }
+      });
+    }
   }
 
   async function init() {
+    applyTheme(localStorage.getItem('crm_theme') || 'light');
     bindGlobalEvents();
     if (!state.token) {
       return showLoginScreen();
