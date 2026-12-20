@@ -7,30 +7,55 @@ const { URL } = require('url');
 const { createInitialData, hashPassword } = require('./data/seed');
 
 const PORT = Number(process.env.PORT) || 3000;
-const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
-const DATA_DIR = IS_SERVERLESS ? path.join(os.tmpdir(), 'estatepulse-crm-data') : path.join(__dirname, 'data');
-const DB_PATH = path.join(DATA_DIR, 'db.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TOKEN_SECRET = process.env.CRM_TOKEN_SECRET || 'estatepulse_crm_token_secret_2026';
 
+let resolvedDbPath = null;
+function getDbPath() {
+  if (resolvedDbPath) return resolvedDbPath;
+  const isServerless = Boolean(
+    process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.NOW_REGION ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME
+  );
+  if (isServerless) {
+    resolvedDbPath = path.join(os.tmpdir(), 'estatepulse-crm-data', 'db.json');
+    return resolvedDbPath;
+  }
+  const localDir = path.join(__dirname, 'data');
+  try {
+    if (!fs.existsSync(localDir)) fs.mkdirSync(localDir, { recursive: true });
+    fs.accessSync(localDir, fs.constants.W_OK);
+    resolvedDbPath = path.join(localDir, 'db.json');
+  } catch {
+    resolvedDbPath = path.join(os.tmpdir(), 'estatepulse-crm-data', 'db.json');
+  }
+  return resolvedDbPath;
+}
+
 function ensureDb() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  const dbPath = getDbPath();
+  const dir = path.dirname(dbPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
-  if (!fs.existsSync(DB_PATH)) {
+  if (!fs.existsSync(dbPath)) {
     const initial = createInitialData();
-    fs.writeFileSync(DB_PATH, JSON.stringify(initial, null, 2), 'utf8');
+    fs.writeFileSync(dbPath, JSON.stringify(initial, null, 2), 'utf8');
   }
+  return dbPath;
 }
 
 function readDb() {
-  ensureDb();
-  const raw = fs.readFileSync(DB_PATH, 'utf8');
+  const dbPath = ensureDb();
+  const raw = fs.readFileSync(dbPath, 'utf8');
   return JSON.parse(raw);
 }
 
 function writeDb(db) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2), 'utf8');
+  const dbPath = ensureDb();
+  fs.writeFileSync(dbPath, JSON.stringify(db, null, 2), 'utf8');
 }
 
 function sanitizeEmployee(emp) {
@@ -908,8 +933,8 @@ const requestListener = async (req, res) => {
 
 const server = http.createServer(requestListener);
 
-ensureDb();
 if (require.main === module) {
+  ensureDb();
   server.listen(PORT, () => {
     console.log(`Real Estate CRM Demo running at http://localhost:${PORT}`);
   });
