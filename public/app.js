@@ -2660,6 +2660,12 @@
       if (ev.target === $('drawerBackdrop')) closeDrawer();
     });
 
+    $('togglePasswordBtn')?.addEventListener('click', () => {
+      const pw = $('loginPassword');
+      if (!pw) return;
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+    });
+
     $('btnThemeToggle')?.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme') || 'light';
       applyTheme(current === 'dark' ? 'light' : 'dark');
