@@ -471,26 +471,99 @@
     `;
   }
 
+  function animateCountUps(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-count]').forEach(el => {
+      const target = Number(el.dataset.count) || 0;
+      if (target <= 0) {
+        el.textContent = '0';
+        return;
+      }
+      const duration = 520;
+      const start = performance.now();
+      const step = now => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.textContent = String(Math.round(target * eased));
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function renderDashboardMiniSection(title, sectionKey, badgeLabel, badgeClass, items) {
+    return `
+      <div class="panel">
+        <div class="panel-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <h3>${escapeHtml(title)}</h3>
+            <span class="badge ${badgeClass}">${items.length}</span>
+          </div>
+          <button class="btn btn-xs btn-outline" data-jump="${sectionKey}">View All →</button>
+        </div>
+        <div class="panel-body">
+          ${items.length === 0
+            ? `<div class="empty-state" style="padding:18px;">No clients in this section yet.</div>`
+            : `<div class="mini-lead-list">
+                ${items.slice(0, 3).map(c => {
+                  let statusText = c.enquiry?.status || 'New';
+                  let subText = `${c.enquiry?.propertyType || 'Property'} ${c.enquiry?.budget ? `· ${c.enquiry.budget}` : ''}`;
+                  if (sectionKey === 'details_shared') {
+                    statusText = c.detailsShared?.clientResponse || 'Reviewing';
+                    subText = `${c.detailsShared?.sharedChannel || 'Shared'} · ${c.detailsShared?.sharedItems || 'Details shared'}`;
+                  } else if (sectionKey === 'visited') {
+                    statusText = c.visited?.visitOutcome || 'Visited';
+                    subText = `${c.visited?.propertyVisited || 'Site Visit'} · ${'★'.repeat(c.visited?.rating || 4)}`;
+                  }
+                  return `
+                    <div class="mini-lead-item" data-action="open-drawer" data-id="${c.id}">
+                      <div class="mini-lead-top">
+                        <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
+                        <span class="badge ${badgeClassForStatus(statusText)}">${escapeHtml(statusText)}</span>
+                      </div>
+                      <div class="cell-sub">${escapeHtml(subText)}</div>
+                      <div class="cell-sub" style="display:flex;justify-content:space-between;">
+                        <span>${escapeHtml(getEmployeeName(c.assignedTo))}</span>
+                        <span>Follow-up: ${formatDateOnly(c.nextFollowUpDate)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
   // ---------- DASHBOARD VIEW ----------
   async function renderDashboardView() {
     const container = $('viewContainer');
     container.innerHTML = `<div class="panel"><div class="panel-body">Loading command dashboard...</div></div>`;
     try {
-      const [dash, perf] = await Promise.all([
+      const [dash, perf, callRep, attRes] = await Promise.all([
         api('/api/dashboard'),
-        api('/api/performance?period=week')
+        api('/api/performance?period=week'),
+        api('/api/calls/reports?mode=weekly'),
+        api('/api/attendance?period=week'),
+        refreshSharedData()
       ]);
 
       const c = dash.counts;
       const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
       const totalPipeline = Math.max(1, c.totalClients);
       const visitShare = Math.round((c.visitedCount / totalPipeline) * 100);
+      const maxDayCalls = Math.max(1, ...callRep.dailySeries.map(d => d.totalCalls));
+
+      const enquiryList = state.clients.filter(x => x.section === 'enquiry');
+      const detailsList = state.clients.filter(x => x.section === 'details_shared');
+      const visitedList = state.clients.filter(x => x.section === 'visited');
 
       container.innerHTML = `
         <div class="hero-banner">
           <div>
             <h2>Good day, ${escapeHtml(state.user.name)}!</h2>
-            <p>${escapeHtml(todayLabel)} · ${c.dueFollowUpsCount} follow-up(s) due today · ${c.todayCallsCount} calls logged across the team</p>
+            <p>${escapeHtml(todayLabel)} · ${c.dueFollowUpsCount} follow-up(s) due today · ${c.todayCallsCount} calls today · ${c.onlineEmployeesCount} employee(s) active</p>
           </div>
           <div class="hero-actions">
             <button id="heroAddEnquiry" class="btn btn-primary">+ New Enquiry</button>
@@ -506,9 +579,9 @@
               <span class="funnel-stage-label">1. Enquiry Clients</span>
               <span class="badge badge-indigo">New Leads</span>
             </div>
-            <div class="funnel-num">${c.enquiryCount}</div>
+            <div class="funnel-num" data-count="${c.enquiryCount}">0</div>
             <div class="funnel-foot">
-              <span>Track status &amp; requirements</span>
+              <span>Status &amp; requirements</span>
               <span>Open →</span>
             </div>
           </div>
@@ -518,9 +591,9 @@
               <span class="funnel-stage-label">2. Details Shared</span>
               <span class="badge badge-violet">Brochures &amp; Quotes</span>
             </div>
-            <div class="funnel-num">${c.detailsSharedCount}</div>
+            <div class="funnel-num" data-count="${c.detailsSharedCount}">0</div>
             <div class="funnel-foot">
-              <span>Track client response</span>
+              <span>Responses &amp; follow-ups</span>
               <span>Open →</span>
             </div>
           </div>
@@ -530,9 +603,9 @@
               <span class="funnel-stage-label">3. Visited Clients</span>
               <span class="badge badge-emerald">${visitShare}% of pipeline</span>
             </div>
-            <div class="funnel-num">${c.visitedCount}</div>
+            <div class="funnel-num" data-count="${c.visitedCount}">0</div>
             <div class="funnel-foot">
-              <span>Personal site tours</span>
+              <span>Site tours &amp; outcomes</span>
               <span>Open →</span>
             </div>
           </div>
@@ -542,12 +615,19 @@
               <span class="funnel-stage-label">Calls &amp; Closures</span>
               <span class="badge badge-amber">${c.closedCount} Booked</span>
             </div>
-            <div class="funnel-num">${c.todayCallsCount}</div>
+            <div class="funnel-num" data-count="${c.todayCallsCount}">0</div>
             <div class="funnel-foot">
               <span>${c.todayConnectedCalls} connected today</span>
               <span>Call Log →</span>
             </div>
           </div>
+        </div>
+
+        <!-- All 3 Separate Client Sections at a Glance -->
+        <div class="grid-3">
+          ${renderDashboardMiniSection('Enquiry Clients', 'enquiry', 'Enquiries', 'badge-indigo', enquiryList)}
+          ${renderDashboardMiniSection('Details Shared', 'details_shared', 'Shared', 'badge-violet', detailsList)}
+          ${renderDashboardMiniSection('Visited Clients', 'visited', 'Visited', 'badge-emerald', visitedList)}
         </div>
 
         <div class="grid-2">
@@ -584,37 +664,25 @@
 
           <div class="panel">
             <div class="panel-header">
-              <h3>Weekly Team Leaderboard</h3>
-              <button class="btn btn-xs btn-outline" data-jump="performance">View Scorecards →</button>
+              <h3>Pipeline Distribution</h3>
+              <span class="muted">Live stage breakdown</span>
             </div>
             <div class="panel-body">
-              <div class="bar-chart">
-                ${perf.report.map((row, idx) => {
-                  const maxScore = Math.max(1, ...perf.report.map(r => r.metrics.score));
-                  const pct = Math.round((row.metrics.score / maxScore) * 100);
-                  const rankClass = idx < 3 ? `rank-${idx + 1}` : 'rank-other';
-                  return `
-                    <div class="bar-row">
-                      <div style="display:flex;align-items:center;gap:8px;">
-                        <span class="rank-badge ${rankClass}">#${idx + 1}</span>
-                        <div>
-                          <div class="cell-main">${escapeHtml(row.employee.name)}</div>
-                          <div class="cell-sub">${row.metrics.visitsCompleted} visits · ${row.metrics.followUpsDone} f/u</div>
-                        </div>
-                      </div>
-                      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-                      <div class="bar-val">${row.metrics.callsMade} calls</div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
+              ${renderPipelineDonut(c)}
 
               <div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border);">
-                <div class="kpi-label" style="margin-bottom:8px;">Employees Logged In Now (${dash.activeEmployees.length})</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  ${dash.activeEmployees.map(e => `
-                    <span class="badge badge-emerald">● ${escapeHtml(e.name)} (${escapeHtml(e.empCode)})</span>
-                  `).join('') || '<span class="muted">No active shifts</span>'}
+                <div class="kpi-label" style="margin-bottom:8px;">7-Day Call Activity (${callRep.summary.totalCalls} this week)</div>
+                <div class="vchart" style="height:130px;padding-top:8px;">
+                  ${callRep.dailySeries.map(day => {
+                    const h = Math.round((day.totalCalls / maxDayCalls) * 100);
+                    return `
+                      <div class="vbar-col" title="${escapeHtml(day.label)}: ${day.totalCalls} calls">
+                        <div class="vbar-count">${day.totalCalls}</div>
+                        <div class="vbar-track" style="height:80px;"><div class="vbar-fill" style="height:${h}%"></div></div>
+                        <div class="vbar-label">${escapeHtml(day.label.split(',')[0])}</div>
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
               </div>
             </div>
@@ -624,11 +692,49 @@
         <div class="grid-2">
           <div class="panel">
             <div class="panel-header">
-              <h3>Pipeline Distribution</h3>
-              <span class="muted">Across all client sections</span>
+              <h3>Team Attendance &amp; Weekly Performance</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs btn-outline" data-jump="attendance">Attendance →</button>
+                <button class="btn btn-xs btn-outline" data-jump="performance">Reports →</button>
+              </div>
             </div>
-            <div class="panel-body">
-              ${renderPipelineDonut(c)}
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Shift</th>
+                    <th>Today Hrs</th>
+                    <th>Enq / Visits / F-ups</th>
+                    <th>Calls</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${perf.report.map((row, idx) => {
+                    const att = attRes.employeeSummary.find(a => a.employee.id === row.employee.id);
+                    const rankClass = idx < 3 ? `rank-${idx + 1}` : 'rank-other';
+                    return `
+                      <tr>
+                        <td>
+                          <div style="display:flex;align-items:center;gap:7px;">
+                            <span class="rank-badge ${rankClass}">#${idx + 1}</span>
+                            ${renderEmpBadge(row.employee.id)}
+                          </div>
+                        </td>
+                        <td>
+                          ${att?.isOnline
+                            ? `<span class="badge badge-emerald">● Active</span>`
+                            : `<span class="badge badge-neutral">Offline</span>`
+                          }
+                        </td>
+                        <td><strong>${formatDurationShort(att?.todaySeconds || 0)}</strong></td>
+                        <td>${row.metrics.enquiriesHandled} / <span class="badge badge-emerald">${row.metrics.visitsCompleted}</span> / <span class="badge badge-violet">${row.metrics.followUpsDone}</span></td>
+                        <td><strong>${row.metrics.callsMade}</strong> <span class="cell-sub">(${row.metrics.connectedCalls} conn)</span></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -656,6 +762,8 @@
           </div>
         </div>
       `;
+
+      animateCountUps(container);
 
       $('heroAddEnquiry').addEventListener('click', () => openClientModal({ section: 'enquiry' }));
       $('heroLogCall').addEventListener('click', () => openLogCallModal());
