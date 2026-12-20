@@ -1,8 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
   "functions": {
     "api/[...slug].js": {
-      "includeFiles": "data/**"
+      "includeFiles": "{data/**,lib/**}"
+    },
+    "api/index.js": {
+      "includeFiles": "{data/**,lib/**}"
     }
   }
 }

@@ -1,5 +1,5 @@
 const { URL } = require('url');
-const { requestListener } = require('../server');
+const { requestListener } = require('../lib/crm-server');
 
 module.exports = async (req, res) => {
   try {
