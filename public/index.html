@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EstatePulse CRM — Real Estate Operations &amp; Performance</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- LOGIN SCREEN -->
+  <section id="loginScreen" class="login-screen hidden">
+    <div class="login-bg-orb orb-1"></div>
+    <div class="login-bg-orb orb-2"></div>
+
+    <div class="login-wrapper">
+      <div class="login-brand-panel">
+        <div>
+          <div class="brand-logo-lg">
+            <span class="brand-mark">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/></svg>
+            </span>
+            <div>
+              <h1>EstatePulse CRM</h1>
+              <p>Luxury &amp; Commercial Real Estate Suite</p>
+            </div>
+          </div>
+
+          <div class="login-hero-copy">
+            <h2>Every Lead, Visit, Call &amp; Shift in One Command Center.</h2>
+            <p>Designed for high-velocity property teams to convert enquiries into site visits and closed deals.</p>
+          </div>
+        </div>
+
+        <div class="login-highlights">
+          <div class="highlight-item">
+            <span class="highlight-icon hi-blue">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <div>
+              <strong>3 Dedicated Client Sections</strong>
+              <p>Separate workflows for Enquiry, Details Shared, and Visited Clients with complete follow-up timelines.</p>
+            </div>
+          </div>
+          <div class="highlight-item">
+            <span class="highlight-icon hi-emerald">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <div>
+              <strong>Individual Employee Login &amp; Shift Hours</strong>
+              <p>Automatic check-in on login, check-out on logout, and real-time daily/weekly attendance tracking.</p>
+            </div>
+          </div>
+          <div class="highlight-item">
+            <span class="highlight-icon hi-amber">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </span>
+            <div>
+              <strong>Call Tracking &amp; Performance Reports</strong>
+              <p>Live call timer, duration history, daily/weekly call reports &amp; downloadable employee scorecards.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="login-form-panel">
+        <div class="login-card">
+          <div class="login-badge-top">Employee Portal</div>
+          <h2>Welcome back</h2>
+          <p class="muted">Sign in with your individual employee account to start your shift.</p>
+
+          <form id="loginForm" class="stack-form">
+            <div class="form-group">
+              <label for="loginIdentifier">Employee Email or ID</label>
+              <input id="loginIdentifier" type="text" placeholder="e.g. priya@estatecrm.com or EMP002" required />
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" type="password" placeholder="Enter password (demo123)" required />
+            </div>
+            <div id="loginError" class="form-error hidden"></div>
+            <button type="submit" class="btn btn-primary btn-full btn-lg">
+              <span>Login &amp; Start Shift</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </form>
+
+          <div class="demo-accounts-box">
+            <div class="demo-accounts-header">
+              <span>One-Click Demo Logins</span>
+              <span class="badge badge-neutral">Pass: <code>demo123</code></span>
+            </div>
+            <div id="demoAccountCards" class="demo-account-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <span class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+          </span>
+          <div>
+            <div class="brand-title">EstatePulse</div>
+            <div class="brand-sub">Real Estate CRM</div>
+          </div>
+        </div>
+        <button id="mobileCloseNav" class="icon-btn mobile-only" aria-label="Close navigation">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Command Center</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          </span>
+          <span>Dashboard</span>
+        </button>
+
+        <div class="nav-group-label">Client Sections</div>
+        <button class="nav-item" data-view="enquiry">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          </span>
+          <span>Enquiry Clients</span>
+          <span id="navCountEnquiry" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="details_shared">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </span>
+          <span>Details Shared Clients</span>
+          <span id="navCountDetails" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="visited">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <span>Visited Clients</span>
+          <span id="navCountVisited" class="nav-count">0</span>
+        </button>
+
+        <div class="nav-group-label">Team &amp; Analytics</div>
+        <button class="nav-item" data-view="calls">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </span>
+          <span>Call Tracking</span>
+        </button>
+        <button class="nav-item" data-view="attendance">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <span>Attendance &amp; Hours</span>
+        </button>
+        <button class="nav-item" data-view="performance">
+          <span class="nav-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </span>
+          <span>Employee Performance</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="employee-card-mini">
+          <div id="sidebarAvatar" class="avatar">AM</div>
+          <div class="emp-meta">
+            <div id="sidebarEmpName" class="emp-name">Employee</div>
+            <div id="sidebarEmpRole" class="emp-role">Role</div>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btnResetDemo" class="btn btn-ghost btn-xs" title="Restore initial sample data">Reset Demo</button>
+          <button id="btnLogout" class="btn btn-danger-outline btn-xs">Logout</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left" style="display:flex;align-items:center;gap:12px;">
+          <button id="mobileOpenNav" class="icon-btn mobile-only" aria-label="Open navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="viewTitle">Dashboard</h1>
+            <p id="viewSubtitle" class="topbar-sub">Real estate operations overview</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="liveCallBanner" class="live-call-pill hidden">
+            <span class="pulse-dot"></span>
+            <span id="liveCallLabel">Call in progress</span>
+            <strong id="liveCallTimer">00:00</strong>
+            <button id="btnEndLiveCall" class="btn btn-xs btn-danger">End &amp; Save</button>
+          </div>
+
+          <div class="shift-pill">
+            <span id="shiftStatusDot" class="status-dot online"></span>
+            <div class="shift-pill-text">
+              <span id="shiftStatusLabel">Active Shift</span>
+              <strong id="shiftElapsedTimer">00:00:00</strong>
+            </div>
+            <button id="btnToggleClock" class="btn btn-xs btn-outline">Clock Out</button>
+          </div>
+
+          <button id="btnQuickCall" class="btn btn-outline">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Log Call</span>
+          </button>
+          <button id="btnQuickAddClient" class="btn btn-primary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Client</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="viewContainer" class="view-container">
+        <!-- Dynamic Views Rendered Here -->
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL BACKDROP -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modalDialog" class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal Title</h3>
+        <button id="modalCloseBtn" class="icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
